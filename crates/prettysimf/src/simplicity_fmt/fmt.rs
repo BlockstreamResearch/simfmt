@@ -30,7 +30,7 @@ pub(crate) fn format_program(
         });
     }
 
-    let mut w = Vec::new();
+    let mut w = Vec::with_capacity(source.len() * 2);
     doc.render(config.line_width, &mut w)
         .map_err(|_| ErrorKind::FailedToRenderDocument)?;
 

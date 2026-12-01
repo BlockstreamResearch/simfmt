@@ -23,24 +23,26 @@ pub(crate) fn format_project<T: FormatHandler>(
     config: &FmtConfig,
     handler: &mut T,
 ) -> Result<FormatReport, ErrorKind> {
-    let mut timer = Timer::start();
-
     let report = FormatReport::new();
     let main_file = input.file_name();
     let input_is_stdin = main_file == FileName::Stdin;
-    // TODO: decouple parsing stage somehow to make correct logs
 
-    timer = timer.done_parsing();
-
-    // Parse the Simplicity program.
     let mut context = FormatContext::new(report, config, handler);
     let raw_ctx = RawFormatContext::new(input)?;
 
-    // Format file
-    should_emit_verbose(input_is_stdin, config, || println!("Formatting {main_file}"));
-    context.format_file(raw_ctx)?;
+    let timer = Timer::start();
 
-    timer = timer.done_formatting();
+    let parsed = raw_ctx.parse();
+    let timer = timer.done_parsing();
+
+    should_emit_verbose(input_is_stdin, config, || println!("Formatting {main_file}"));
+
+    let formatting_config = config.formatting_config();
+    let formatted = parsed.and_then(|parsed| raw_ctx.render(&parsed, &formatting_config));
+
+    context.finish_file(raw_ctx, formatted)?;
+
+    let timer = timer.done_formatting();
 
     should_emit_verbose(input_is_stdin, config, || {
         println!(
