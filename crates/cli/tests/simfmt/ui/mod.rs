@@ -27,8 +27,10 @@ fn assert_fixture(input_file: &str, target_file: &str) {
         "simfmt wrote diagnostics for {input_file}:\n{stderr}"
     );
     assert_eq!(
-        stdout, expected,
-        "formatted output did not match, input file: `{input_path:?}`, `{target_file:?}`"
+        stdout,
+        expected,
+        "formatted output did not match, input file: `{}`, `{target_file}`",
+        input_path.display(),
     );
 }
 
@@ -78,8 +80,11 @@ fn assert_failing_fixture(input_file: &str, target_file: &str) {
         .unwrap_or_else(|error| panic!("failed to read {}: {error}", input_path.display()));
 
     assert_eq!(
-        original, expected,
-        "failing fixture source and target differ: `{input_path:?}`, `{target_path:?}`"
+        original,
+        expected,
+        "failing fixture source and target differ: `{}`, `{}`",
+        input_path.display(),
+        target_path.display()
     );
 
     let (exit_status, stdout, stderr) = simfmt(&[input_path.to_str().expect("fixture path must be valid UTF-8")]);
@@ -93,8 +98,11 @@ fn assert_failing_fixture(input_file: &str, target_file: &str) {
     assert!(stdout.is_empty(), "unexpected stdout for {input_file}: {stdout}");
     assert!(!stderr.is_empty(), "simfmt failed without diagnostics for {input_file}");
     assert_eq!(
-        contents, expected,
-        "simfmt modified a failing fixture: `{input_path:?}`, `{target_path:?}`"
+        contents,
+        expected,
+        "simfmt modified a failing fixture: `{}`, `{}`",
+        input_path.display(),
+        target_path.display()
     );
 }
 
