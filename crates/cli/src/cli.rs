@@ -360,8 +360,13 @@ fn print_usage_to_stdout(opts: &Options, reason: &str) {
 
 fn print_version() {
     let version_number = option_env!("CARGO_PKG_VERSION").unwrap_or("unknown");
-    println!("simfmt {version_number}");
-    // todo: maybe add discoverability of out_dir?
+    let commit_info = include_str!(concat!(env!("OUT_DIR"), "/commit-info.txt"));
+
+    if commit_info.is_empty() {
+        println!("simfmt {version_number}");
+    } else {
+        println!("simfmt {version_number}-{commit_info}");
+    }
 }
 
 fn determine_operation(matches: &Matches) -> anyhow::Result<Operation, OperationError> {
