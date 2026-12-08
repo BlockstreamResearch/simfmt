@@ -105,7 +105,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
 
       - name: Run clippy checks
-        run: cargo --locked clippy --workspace --all-targets --all-features --keep-going -- -D warnings
+        run: cargo --locked clippy --workspace --all-targets --all-features --keep-going -- -D warnings -D clippy::pedantic
         env:
           RUSTFLAGS: -Dwarnings
 

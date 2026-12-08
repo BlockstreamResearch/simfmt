@@ -1,12 +1,12 @@
 [package]
 name = "simfmt"
-version = "0.0.3"
+version = "0.0.4"
 description = "Formatting tool for SimplicityHL"
-authors = ["ikripaka <illia.kripaka@gmail.com>"]
 categories = ["development-tools", "command-line-utilities", "text-processing"]
 keywords = ["simplicity", "simplicityhl", "formatter", "cli", "simfmt"]
 readme = "README.md"
-license = "MIT"
+license.workspace = true
+build = "build.rs"
 
 edition.workspace = true
 rust-version.workspace = true
@@ -38,3 +38,4 @@ tracing-subscriber = { workspace = true }
 [dev-dependencies]
 paste = { version = "1.0.15" }
 smplx-std = { version = "0.3.0" }
+simplicityhl = { workspace = true }
