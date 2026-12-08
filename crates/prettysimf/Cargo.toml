@@ -1,6 +1,6 @@
 [package]
 name = "prettysimf"
-version = "0.0.1"
+version = "0.0.2"
 description = "SimplicityHL prettier library"
 categories = ["development-tools", "text-processing", "value-formatting"]
 keywords = ["simplicity", "simplicityhl", "formatter", "pretty-printer"]

@@ -18,7 +18,7 @@ deprecated_in_future = "warn"
 multiple_crate_versions = "allow"
 
 [workspace.dependencies]
-prettysimf = { path = "./crates/prettysimf", version = "=0.0.1" }
+prettysimf = { path = "./crates/prettysimf", version = "=0.0.2" }
 
 simplicityhl = { version = "0.10.0", features = ["fmt"] }
 
