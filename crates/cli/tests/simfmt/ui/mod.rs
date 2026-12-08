@@ -309,6 +309,14 @@ cmr_ui_tests! {
 }
 
 bitcoin_cmr_ui_tests! {
+    cmr_bitcoin_array_tr_storage: "tests/source/real_contracts_bitcoin/array_tr_storage.simf" => "tests/target/real_contracts_bitcoin/array_tr_storage.simf", [],
+    cmr_bitcoin_bytes32_tr_storage: "tests/source/real_contracts_bitcoin/bytes32_tr_storage.simf" => "tests/target/real_contracts_bitcoin/bytes32_tr_storage.simf", [],
+    cmr_bitcoin_either_with_single_witness: "tests/source/real_contracts_bitcoin/either_with_single_witness.simf" => "tests/target/real_contracts_bitcoin/either_with_single_witness.simf", [],
+    cmr_bitcoin_exotic_values: "tests/source/real_contracts_bitcoin/exotic_values.simf" => "tests/target/real_contracts_bitcoin/exotic_values.simf", [],
+    cmr_bitcoin_list_check: "tests/source/real_contracts_bitcoin/list_check.simf" => "tests/target/real_contracts_bitcoin/list_check.simf", [],
+    cmr_bitcoin_single_bit: "tests/source/real_contracts_bitcoin/single_bit.simf" => "tests/target/real_contracts_bitcoin/single_bit.simf", [
+        "FLAG" => "1",
+    ],
     cmr_bitcoin_hash_loop: "tests/source/real_contracts_bitcoin/hash_loop.simf" => "tests/target/real_contracts_bitcoin/hash_loop.simf", [],
     cmr_bitcoin_p2pk: "tests/source/real_contracts_bitcoin/p2pk.simf" => "tests/target/real_contracts_bitcoin/p2pk.simf", [
         "ALICE_PUBLIC_KEY" => "0x9bef8d556d80e43ae7e0becb3a7e6838b95defe45896ed6075bb9035d06c9964",
@@ -317,11 +325,12 @@ bitcoin_cmr_ui_tests! {
 
 // We can't generate arguments for this contracts:
 // (unstable api not yet implemented in simplex)
-// * tests/source/real_contracts/list_check.simf
+// * tests/source/real_contracts/list_check.simf (CMR checked in `real_contracts_bitcoin`)
 // * tests/source/real_contracts/lmsr_pool.simf
 // * tests/source/real_contracts/starkware_symphony.simf
 // (don't have main function)
 // * tests/source/real_contracts/lmsr_pool.simf
+// * tests/source/real_contracts_bitcoin/starkware_symphony.simf
 
 ui_tests! {
     array_tr_storage: "source/real_contracts/array_tr_storage.simf" => "target/real_contracts/array_tr_storage.simf",
@@ -339,6 +348,13 @@ ui_tests! {
     prediction_market: "source/real_contracts/prediction_market.simf" => "target/real_contracts/prediction_market.simf",
     starkware_symphony: "source/real_contracts/starkware_symphony.simf" => "target/real_contracts/starkware_symphony.simf",
     voucher: "source/real_contracts/voucher.simf" => "target/real_contracts/voucher.simf",
+    bitcoin_array_tr_storage: "source/real_contracts_bitcoin/array_tr_storage.simf" => "target/real_contracts_bitcoin/array_tr_storage.simf",
+    bitcoin_bytes32_tr_storage: "source/real_contracts_bitcoin/bytes32_tr_storage.simf" => "target/real_contracts_bitcoin/bytes32_tr_storage.simf",
+    bitcoin_either_with_single_witness: "source/real_contracts_bitcoin/either_with_single_witness.simf" => "target/real_contracts_bitcoin/either_with_single_witness.simf",
+    bitcoin_exotic_values: "source/real_contracts_bitcoin/exotic_values.simf" => "target/real_contracts_bitcoin/exotic_values.simf",
+    bitcoin_list_check: "source/real_contracts_bitcoin/list_check.simf" => "target/real_contracts_bitcoin/list_check.simf",
+    bitcoin_single_bit: "source/real_contracts_bitcoin/single_bit.simf" => "target/real_contracts_bitcoin/single_bit.simf",
+    bitcoin_starkware_symphony: "source/real_contracts_bitcoin/starkware_symphony.simf" => "target/real_contracts_bitcoin/starkware_symphony.simf",
     bitcoin_hash_loop: "source/real_contracts_bitcoin/hash_loop.simf" => "target/real_contracts_bitcoin/hash_loop.simf",
     bitcoin_p2pk: "source/real_contracts_bitcoin/p2pk.simf" => "target/real_contracts_bitcoin/p2pk.simf",
     match_arm_blocks: "source/various/match_arm_blocks.simf" => "target/various/match_arm_blocks.simf",
