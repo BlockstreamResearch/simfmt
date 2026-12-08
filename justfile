@@ -8,7 +8,7 @@ fmtcheck:
 
 # Run code linter
 lint:
-    cargo clippy --all-targets --all-features --workspace -- --deny warnings
+    cargo --locked clippy --workspace --all-targets --all-features --keep-going -- -D warnings -D clippy::pedantic
 
 # Build code with all feature combinations
 build_features:
