@@ -8,7 +8,7 @@ use crate::reporter::FormatReport;
 use crate::utils::{FileName, FormatInput};
 
 use simplicityhl::error::{Diagnostic, DiagnosticManager};
-use simplicityhl::parse::Program;
+use simplicityhl::parse::{ParsedSource, Program};
 
 pub(crate) struct FormatContext<'a, T: FormatHandler> {
     pub(crate) report: FormatReport,
@@ -19,24 +19,20 @@ pub(crate) struct FormatContext<'a, T: FormatHandler> {
 pub(crate) struct RawFormatContext {
     file: FileName,
     input_text: Arc<str>,
-    buffer: String,
 }
 
 impl RawFormatContext {
     pub(crate) fn new(input: FormatInput) -> Result<Self, ErrorKind> {
         let main_file = input.file_name();
-        let text = input.load()?;
-        let buffer = String::with_capacity(text.len() * 2);
-        let input_text: Arc<str> = Arc::from(text);
+        let input_text = Arc::from(input.load()?);
 
         Ok(RawFormatContext {
             file: main_file,
             input_text,
-            buffer,
         })
     }
 
-    pub(crate) fn format_lines(&mut self, fmt_config: &InnerFmtConfig) -> Result<(), Vec<FormattingError>> {
+    pub(crate) fn parse(&self) -> Result<ParsedSource<'_>, Vec<FormattingError>> {
         let mut diagnostics_manager = DiagnosticManager::default();
         let parsed = Program::parse_with_errors_for_fmt(
             0,
@@ -50,14 +46,16 @@ impl RawFormatContext {
             return Err(simplicity_err_to_fmt_err(errors, self.input_text.as_ref()));
         }
 
-        let parsed =
-            parsed.ok_or_else(|| [FormattingError::from_error_kind(ErrorKind::ParseError, "Empty program")])?;
+        parsed.ok_or_else(|| vec![FormattingError::from_error_kind(ErrorKind::ParseError, "Empty program")])
+    }
 
-        let formatted = crate::simplicity_fmt::format_program(&parsed, self.input_text.as_ref(), fmt_config)
-            .map_err(|error| vec![FormattingError::from_error_kind(error, self.input_text.as_ref())])?;
-        self.buffer.push_str(&formatted);
-
-        Ok(())
+    pub(crate) fn render(
+        &self,
+        parsed: &ParsedSource<'_>,
+        fmt_config: &InnerFmtConfig,
+    ) -> Result<String, Vec<FormattingError>> {
+        crate::simplicity_fmt::format_program(parsed, self.input_text.as_ref(), fmt_config)
+            .map_err(|error| vec![FormattingError::from_error_kind(error, self.input_text.as_ref())])
     }
 }
 
@@ -70,32 +68,37 @@ impl<'a, T: FormatHandler + 'a> FormatContext<'a, T> {
         }
     }
 
-    // Formats a single file.
-    pub(crate) fn format_file(&mut self, mut raw_ctx: RawFormatContext) -> Result<(), ErrorKind> {
-        let formatting_config = self.fmt_config.formatting_config();
-        if let Err(errors) = raw_ctx.format_lines(&formatting_config) {
-            let has_parsing_errors = errors.iter().any(|error| matches!(&error.kind, ErrorKind::ParseError));
-            self.report.append(raw_ctx.file.clone(), errors);
-            if has_parsing_errors {
-                self.report.add_parsing_error();
+    pub(crate) fn finish_file(
+        &mut self,
+        raw_ctx: RawFormatContext,
+        formatted: Result<String, Vec<FormattingError>>,
+    ) -> Result<(), ErrorKind> {
+        let mut formatted = match formatted {
+            Ok(formatted) => formatted,
+            Err(errors) => {
+                let has_parsing_errors = errors.iter().any(|error| matches!(&error.kind, ErrorKind::ParseError));
+                self.report.append(raw_ctx.file, errors);
+                if has_parsing_errors {
+                    self.report.add_parsing_error();
+                }
+                return Ok(());
             }
-            return Ok(());
-        }
+        };
 
         ensure_single_trailing_newline(
             self.fmt_config.newline_style(),
-            &mut raw_ctx.buffer,
+            &mut formatted,
             raw_ctx.input_text.as_ref(),
         );
 
         apply_newline_style(
             self.fmt_config.newline_style(),
-            &mut raw_ctx.buffer,
+            &mut formatted,
             raw_ctx.input_text.as_ref(),
         );
 
         self.handler
-            .handle_formatted_file(raw_ctx.file, raw_ctx.input_text, raw_ctx.buffer, &mut self.report)
+            .handle_formatted_file(raw_ctx.file, raw_ctx.input_text, formatted, &mut self.report)
     }
 }
 

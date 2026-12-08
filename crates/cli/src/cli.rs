@@ -320,9 +320,16 @@ fn format(files: Vec<PathBuf>, minimal_config_path: Option<String>, options: &Ge
             } else {
                 Some(file.parent().unwrap_or(Path::new(".")))
             };
-            let (config, _) = load_config(input_path, explicit_config_path, Some(cli_config.clone()))?;
 
-            let mut session = FormatterSession::new(config, Some(out));
+            let (local_config, config_path) = load_config(input_path, explicit_config_path, Some(cli_config.clone()))?;
+
+            if local_config.verbose() == Verbosity::Verbose
+                && let Some(path) = config_path
+            {
+                println!("Using simfmt config file {} for {}", path.display(), file.display());
+            }
+
+            let mut session = FormatterSession::new(local_config, Some(out));
             session.format_and_emit_report(FormatInput::File(file));
 
             minimal_config.merge_from(&session.used_options());
@@ -353,8 +360,13 @@ fn print_usage_to_stdout(opts: &Options, reason: &str) {
 
 fn print_version() {
     let version_number = option_env!("CARGO_PKG_VERSION").unwrap_or("unknown");
-    println!("simfmt {version_number}");
-    // todo: maybe add discoverability of out_dir?
+    let commit_info = include_str!(concat!(env!("OUT_DIR"), "/commit-info.txt"));
+
+    if commit_info.is_empty() {
+        println!("simfmt {version_number}");
+    } else {
+        println!("simfmt {version_number} - {commit_info}");
+    }
 }
 
 fn determine_operation(matches: &Matches) -> anyhow::Result<Operation, OperationError> {
