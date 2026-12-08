@@ -6,6 +6,7 @@ members = ["crates/*"]
 edition = "2024"
 repository = "https://github.com/BlockstreamResearch/simfmt/"
 rust-version = "1.91.0"
+license = "MIT"
 
 [workspace.lints.rust]
 rust_2018_idioms = "warn"
