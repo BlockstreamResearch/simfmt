@@ -365,7 +365,7 @@ fn print_version() {
     if commit_info.is_empty() {
         println!("simfmt {version_number}");
     } else {
-        println!("simfmt {version_number}-{commit_info}");
+        println!("simfmt {version_number} - {commit_info}");
     }
 }
 
