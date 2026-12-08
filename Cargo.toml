@@ -6,6 +6,7 @@ members = ["crates/*"]
 edition = "2024"
 repository = "https://github.com/BlockstreamResearch/simfmt/"
 rust-version = "1.91.0"
+license = "MIT"
 
 [workspace.lints.rust]
 rust_2018_idioms = "warn"
@@ -19,7 +20,7 @@ multiple_crate_versions = "allow"
 [workspace.dependencies]
 prettysimf = { path = "./crates/prettysimf", version = "=0.0.1" }
 
-simplicityhl = { version = "0.9.0", features = ["fmt"] }
+simplicityhl = { version = "0.10.0", features = ["fmt"] }
 
 annotate-snippets = { version = "0.12.16" }
 anyhow = { version = "1.0.103" }

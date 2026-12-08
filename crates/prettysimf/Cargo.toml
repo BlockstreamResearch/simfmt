@@ -2,12 +2,11 @@
 name = "prettysimf"
 version = "0.0.1"
 description = "SimplicityHL prettier library"
-authors = ["ikripaka <illia.kripaka@gmail.com>"]
 categories = ["development-tools", "text-processing", "value-formatting"]
 keywords = ["simplicity", "simplicityhl", "formatter", "pretty-printer"]
 readme = "README.md"
-license = "MIT"
 
+license.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 repository.workspace = true
