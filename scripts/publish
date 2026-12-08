@@ -41,7 +41,7 @@ check_crate() {
   # Query crates.io
   local api_url="https://crates.io/api/v1/crates/$crate_name"
   local response
-  response=$(curl -s -H "User-Agent: ci-version-checker (https://github.com/BlockstreamResearch/smplx)" "$api_url")
+  response=$(curl -s -H "User-Agent: ci-version-checker (https://github.com/BlockstreamResearch/simfmt)" "$api_url")
 
   # Parse versions, suppressing grep's exit code if no match is found
   local published
