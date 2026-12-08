@@ -14,7 +14,7 @@
 * Bump `simplicityhl` from 0.9.0 to 0.10.0. [#20](https://github.com/BlockstreamResearch/simfmt/pull/20)
 * Report parsing and formatting times separately in verbose mode and show which config file is used for each input. [#19](https://github.com/BlockstreamResearch/simfmt/pull/19)
 * Enable Clippy's pedantic lints in CI and `just lint`. [#19](https://github.com/BlockstreamResearch/simfmt/pull/19), [#20](https://github.com/BlockstreamResearch/simfmt/pull/20)
-* Centralize MIT license metadata in the workspace and update the copyright holder to Blockstream. [#20](https://github.com/BlockstreamResearch/simfmt/pull/20)
+* Centralize MIT licence metadata in the workspace and update the copyright holder to Blockstream. [#20](https://github.com/BlockstreamResearch/simfmt/pull/20)
 
 ## Fixed
 
