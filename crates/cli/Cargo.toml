@@ -39,3 +39,4 @@ tracing-subscriber = { workspace = true }
 [dev-dependencies]
 paste = { version = "1.0.15" }
 smplx-std = { version = "0.3.0" }
+simplicityhl = { workspace = true }
