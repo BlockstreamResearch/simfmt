@@ -1,3 +1,5 @@
+mod simpl;
+
 use std::collections::HashMap;
 use std::fs;
 use std::path::Path;
@@ -7,18 +9,15 @@ use simplicityhl::{Arguments, Parameters, TemplateAst};
 
 use crate::simfmt;
 
-fn assert_fixture(input_file: &str, target_file: &str) {
+fn assert_fixture(input_file: &str, target_file: &str, extra_args: &[&str]) {
     let tests_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests");
     let input_path = tests_dir.join(input_file);
     let target_path = tests_dir.join(target_file);
     let expected = fs::read_to_string(&target_path)
         .unwrap_or_else(|error| panic!("failed to read {}: {error}", target_path.display()));
 
-    let (exit_status, stdout, stderr) = simfmt(&[
-        "--emit",
-        "stdout",
-        input_path.to_str().expect("fixture path must be valid UTF-8"),
-    ]);
+    let input_arg = input_path.to_str().expect("fixture path must be valid UTF-8");
+    let (exit_status, stdout, stderr) = simfmt(&[&["--emit", "stdout", input_arg], extra_args].concat());
 
     assert!(
         exit_status.success(),
@@ -120,7 +119,7 @@ fn simplex_arguments(arguments: &simplex::simplicityhl::Arguments) -> Vec<(Strin
         .collect()
 }
 
-fn assert_failing_fixture(input_file: &str, target_file: &str) {
+fn assert_failing_fixture(input_file: &str, target_file: &str, extra_args: &[&str]) {
     let tests_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests");
     let input_path = tests_dir.join(input_file);
     let target_path = tests_dir.join(target_file);
@@ -137,7 +136,8 @@ fn assert_failing_fixture(input_file: &str, target_file: &str) {
         target_path.display()
     );
 
-    let (exit_status, stdout, stderr) = simfmt(&[input_path.to_str().expect("fixture path must be valid UTF-8")]);
+    let input_arg = input_path.to_str().expect("fixture path must be valid UTF-8");
+    let (exit_status, stdout, stderr) = simfmt(&[&[input_arg], extra_args].concat());
     let contents = fs::read_to_string(&input_path)
         .unwrap_or_else(|error| panic!("failed to read {}: {error}", input_path.display()));
 
@@ -161,7 +161,7 @@ macro_rules! ui_tests {
         $(
             #[test]
             fn $name() {
-                assert_fixture($input, $expected);
+                assert_fixture($input, $expected, &[]);
             }
         )+
     };
@@ -286,7 +286,7 @@ macro_rules! failing_ui_tests {
         $(
             #[test]
             fn $name() {
-                assert_failing_fixture($input, $expected);
+                assert_failing_fixture($input, $expected, &[]);
             }
         )+
     };

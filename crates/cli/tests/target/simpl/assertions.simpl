@@ -1,0 +1,4 @@
+left := comp (pair (injl unit) unit) (assertl (drop unit) #{comp (drop unit) iden})
+right := comp (pair (injr unit) unit) (assertr #{assertl (drop unit) #{unit}} (take comp unit unit))
+    : 1 -> 1
+main := comp (pair left right) unit

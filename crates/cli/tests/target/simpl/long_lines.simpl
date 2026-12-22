@@ -1,0 +1,20 @@
+low128 := comp (pair (take iden) (drop drop iden)) jet_full_increment_64
+high128 := comp (pair (comp low128 (take iden)) (drop take iden)) jet_full_increment_64
+    : 2 * 2^128 -> 2 * 2^64
+increment128 := pair
+    (comp high128 (take iden))
+    (pair (comp high128 (drop iden)) (comp low128 (drop iden)))
+    : (2 * 2^128) -> (2 * 2^128)
+only_the_type_moves := comp (pair (comp unit (const 0b1)) iden) increment128
+    : 2^128 -> (2 * (2^64 * 2^64)) -- trailing comments do not count towards the line width
+twice := comp
+    (pair
+        (comp unit (const 0b0))
+        (comp (comp (pair (comp unit (const 0b1)) iden) increment128) (drop iden)))
+    (comp increment128 (pair (take iden) (drop iden)))
+main := comp
+    (comp
+        (comp unit (pair (const 0x0123456789abcdef) (const 0x0123456789abcdef)))
+        (pair only_the_type_moves twice))
+    unit
+    : 1 -> 1

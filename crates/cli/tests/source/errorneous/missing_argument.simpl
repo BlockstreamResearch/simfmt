@@ -1,0 +1,2 @@
+-- `comp` takes two arguments
+main := comp unit : 1 -> 1

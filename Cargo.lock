@@ -1751,6 +1751,7 @@ dependencies = [
  "paste",
  "prettysimf",
  "serde",
+ "simplicity-lang 0.10.0",
  "simplicityhl 0.10.0",
  "smplx-std",
  "thiserror",
