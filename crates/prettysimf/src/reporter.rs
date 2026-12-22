@@ -3,11 +3,11 @@ use std::collections::HashMap;
 use std::fmt;
 use std::rc::Rc;
 
+use annotate_snippets::{Annotation, AnnotationKind, Group, Level, Renderer, Snippet};
+
 use crate::error::ErrorKind;
 use crate::fmt_processor::{FormatErrorMap, FormattingError, ReportedErrors};
 use crate::utils::FileName;
-
-use annotate_snippets::{Annotation, AnnotationKind, Group, Level, Renderer, Snippet};
 
 /// A builder for [`FormatReportFormatter`].
 pub(crate) struct FormatReportFormatterBuilder<'a> {

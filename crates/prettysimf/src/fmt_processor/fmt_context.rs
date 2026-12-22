@@ -1,14 +1,14 @@
 use std::sync::Arc;
 
+use simplicityhl::error::{Diagnostic, DiagnosticManager};
+use simplicityhl::parse::{ParsedSource, Program};
+
 use crate::config::{FmtConfig, InnerFmtConfig, NewlineStyle};
 use crate::error::ErrorKind;
 use crate::fmt_processor::{FormatHandler, FormattingError};
 use crate::newline_style::apply_newline_style;
 use crate::reporter::FormatReport;
 use crate::utils::{FileName, FormatInput};
-
-use simplicityhl::error::{Diagnostic, DiagnosticManager};
-use simplicityhl::parse::{ParsedSource, Program};
 
 pub(crate) struct FormatContext<'a, T: FormatHandler> {
     pub(crate) report: FormatReport,
@@ -122,8 +122,9 @@ fn simplicity_err_to_fmt_err(simplicity_errs: &[Diagnostic], source: &str) -> Ve
 
 #[cfg(test)]
 mod tests {
-    use super::*;
     use crate::reporter::FormatReportFormatterBuilder;
+
+    use super::*;
 
     #[test]
     fn ensures_exactly_one_trailing_newline() {

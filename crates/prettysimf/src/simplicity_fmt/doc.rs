@@ -1,7 +1,6 @@
-use crate::simplicity_fmt::core::{Context, SyntaxKind, Trivia};
-
 use either::Either;
 use pretty::RcDoc;
+
 use simplicityhl::error::Span;
 use simplicityhl::parse::{
     Assignment, Call, EnumConstruction, EnumDeclaration, EnumMatch, EnumMatchArm, EnumVariant, Expression,
@@ -10,6 +9,8 @@ use simplicityhl::parse::{
 };
 use simplicityhl::pattern::Pattern;
 use simplicityhl::types::{AliasedType, TypeDeconstructible};
+
+use crate::simplicity_fmt::core::{Context, SyntaxKind, Trivia};
 
 pub(super) trait Doc {
     fn to_doc<'src>(&self, context: &mut Context<'_>) -> Option<RcDoc<'src>>;

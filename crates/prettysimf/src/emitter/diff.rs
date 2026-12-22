@@ -1,8 +1,8 @@
-use super::{Emitter, EmitterConfig, EmitterResult, FormattedFile, Write, io};
+use similar::{ChangeTag, DiffTag, TextDiff};
 
 use crate::utils::{OutputWriter, Verbosity};
 
-use similar::{ChangeTag, DiffTag, TextDiff};
+use super::{Emitter, EmitterConfig, EmitterResult, FormattedFile, Write, io};
 
 const MISSING_NEWLINE_HINT: &str = r"\ <No final newline>";
 
@@ -97,11 +97,11 @@ fn make_diff<'a>(original: &'a str, formatted: &'a str) -> TextDiff<'a, 'a, str>
 
 #[cfg(test)]
 mod tests {
-    use super::super::FileName;
-    use super::*;
-
     use std::path::PathBuf;
     use std::sync::atomic::{AtomicUsize, Ordering};
+
+    use super::super::FileName;
+    use super::*;
 
     #[test]
     fn prints_a_single_header_per_file() {

@@ -1,6 +1,6 @@
-use super::{Emitter, EmitterResult, FormattedFile, Write, io};
-
 use crate::utils::Verbosity;
+
+use super::{Emitter, EmitterResult, FormattedFile, Write, io};
 
 #[derive(Debug)]
 pub(crate) struct StdoutEmitter {

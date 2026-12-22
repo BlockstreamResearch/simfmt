@@ -4,12 +4,12 @@ use std::io::{Read, Write, stdout};
 use std::path::{Path, PathBuf};
 use std::{env, io};
 
-use crate::config::load_config;
-use crate::error::OperationError;
-
 use anyhow::format_err;
 use getopts::{Matches, Options};
 use prettysimf::driver::{Color, EmitMode, FmtConfig, FormatInput, FormatterSession, PartialConfig, Verbosity};
+
+use crate::config::load_config;
+use crate::error::OperationError;
 
 /// Simfmt operations.
 enum Operation {
@@ -438,10 +438,12 @@ fn emit_mode_from_emit_str(emit_str: &str) -> anyhow::Result<EmitMode> {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
-    use prettysimf::NewlineStyle;
     use std::fs;
     use std::time::{SystemTime, UNIX_EPOCH};
+
+    use prettysimf::NewlineStyle;
+
+    use super::*;
 
     fn partial_config_from_args(args: &[&str]) -> anyhow::Result<PartialConfig> {
         let matches = make_opts().parse(args.iter().copied())?;

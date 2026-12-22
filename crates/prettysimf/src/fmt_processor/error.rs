@@ -1,8 +1,8 @@
 use std::ops::Range;
 
-use crate::error::ErrorKind;
-
 use simplicityhl::error::{Diagnostic, Location};
+
+use crate::error::ErrorKind;
 
 #[derive(Debug)]
 pub(crate) struct FormattingError {

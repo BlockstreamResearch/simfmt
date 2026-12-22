@@ -1,9 +1,9 @@
 use std::ops::Range;
 
-use crate::config::InnerFmtConfig;
-
 use simplicityhl::error::Span;
 use simplicityhl::lexer::{FmtToken, FmtTokens, Token, TriviaKind};
+
+use crate::config::InnerFmtConfig;
 
 pub(super) struct Context<'a> {
     pub(super) config: &'a InnerFmtConfig,
@@ -254,9 +254,10 @@ impl TriviaCursor {
 
 #[cfg(test)]
 mod tests {
-    use super::{SyntaxCursor, SyntaxKind, Trivia, TriviaCursor};
     use simplicityhl::error::Span;
     use simplicityhl::lexer::{FmtToken, Token, TriviaKind};
+
+    use super::{SyntaxCursor, SyntaxKind, Trivia, TriviaCursor};
 
     fn span(start: usize, end: usize) -> Span {
         Span::new(0, start..end)

@@ -184,11 +184,13 @@ pub(crate) fn load_config(
 
 #[cfg(test)]
 mod tests {
-    use super::*;
-    use prettysimf::NewlineStyle;
-    use prettysimf::driver::{Color, EmitMode, Verbosity};
     use std::sync::atomic::{AtomicUsize, Ordering};
     use std::time::{SystemTime, UNIX_EPOCH};
+
+    use prettysimf::NewlineStyle;
+    use prettysimf::driver::{Color, EmitMode, Verbosity};
+
+    use super::*;
 
     static NEXT_TEST_DIRECTORY: AtomicUsize = AtomicUsize::new(0);
 

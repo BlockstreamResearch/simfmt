@@ -5,12 +5,13 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 use std::{fmt, io};
 
+use serde::{Deserialize, Serialize};
+
+use simplicityhl::tracker::TrackerLogLevel;
+
 use crate::config::{Color, FmtConfig};
 use crate::emitter;
 use crate::emitter::{Emitter, EmitterConfig};
-
-use serde::{Deserialize, Serialize};
-use simplicityhl::tracker::TrackerLogLevel;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Default, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
