@@ -54,7 +54,7 @@ impl RawFormatContext {
         parsed: &ParsedSource<'_>,
         fmt_config: &InnerFmtConfig,
     ) -> Result<String, Vec<FormattingError>> {
-        crate::simplicity_fmt::format_program(parsed, self.input_text.as_ref(), fmt_config)
+        crate::simf_fmt::format_program(parsed, self.input_text.as_ref(), fmt_config)
             .map_err(|error| vec![FormattingError::from_error_kind(error, self.input_text.as_ref())])
     }
 }

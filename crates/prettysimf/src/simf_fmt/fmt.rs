@@ -2,8 +2,8 @@ use simplicityhl::parse::ParsedSource;
 
 use crate::config::InnerFmtConfig;
 use crate::error::ErrorKind;
-use crate::simplicity_fmt::core::Context;
-use crate::simplicity_fmt::doc::Doc;
+use crate::simf_fmt::core::Context;
+use crate::simf_fmt::doc::Doc;
 
 pub(crate) fn format_program(
     parsed: &ParsedSource<'_>,
@@ -69,7 +69,7 @@ mod tests {
 
         use crate::config::InnerFmtConfig;
         use crate::error::ErrorKind;
-        use crate::simplicity_fmt::fmt::format_program;
+        use crate::simf_fmt::fmt::format_program;
 
         const TEST_FILE_ID: usize = 0;
         const IDENT: &str = "    ";

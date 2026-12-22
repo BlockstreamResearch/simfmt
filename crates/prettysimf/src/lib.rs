@@ -10,7 +10,7 @@ mod error;
 mod fmt_processor;
 mod newline_style;
 mod reporter;
-mod simplicity_fmt;
+mod simf_fmt;
 mod source_file;
 mod utils;
 

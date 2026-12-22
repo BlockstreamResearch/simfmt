@@ -10,7 +10,7 @@ use simplicityhl::parse::{
 use simplicityhl::pattern::Pattern;
 use simplicityhl::types::{AliasedType, TypeDeconstructible};
 
-use crate::simplicity_fmt::core::{Context, SyntaxKind, Trivia};
+use crate::simf_fmt::core::{Context, SyntaxKind, Trivia};
 
 pub(super) trait Doc {
     fn to_doc<'src>(&self, context: &mut Context<'_>) -> Option<RcDoc<'src>>;
