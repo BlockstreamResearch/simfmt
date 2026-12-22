@@ -5,9 +5,9 @@
 [![Integration](https://github.com/BlockstreamResearch/simfmt/actions/workflows/fixtures.yml/badge.svg?branch=master)](https://github.com/BlockstreamResearch/simfmt/workflows/fixtures.yml)
 [![Community](https://img.shields.io/endpoint?color=neon&logo=telegram&label=Chat&url=https%3A%2F%2Ftg.sumanjay.workers.dev%2Fsimplicity_community)](https://t.me/simplicity_community)
 
-`prettysimf` — in-memory formatting library for [SimplicityHL][1] code.
+`prettysimf` — in-memory formatting library for [SimplicityHL][1] and Simplicity code.
 
-Formats complete SimplicityHL source files. It provides a small
+Formats complete SimplicityHL (`.simf`) and Simplicity (`.simpl`) source files. It provides a small
 in-memory API and a reusable driver API for command-line tools and editor
 integrations.
 
@@ -24,6 +24,18 @@ let options = FormatOptions {
     newline_style: NewlineStyle::Unix,
 };
 let formatted = pretty_simf_please(source, options)?;
+# Ok(())
+# }
+```
+
+Simplicity has its own function with the same options:
+
+```rust
+use prettysimf::{FormatOptions, pretty_simpl_please};
+
+# fn main() -> Result<(), prettysimf::PrettySimfError> {
+let formatted = pretty_simpl_please("main:=comp unit iden:1->1", FormatOptions::default())?;
+assert_eq!(formatted, "main := comp unit iden : 1 -> 1\n");
 # Ok(())
 # }
 ```
@@ -62,6 +74,9 @@ if ! session.has_no_errors() {
 }
 # }
 ```
+
+The session formats SimplicityHL unless
+`FormatterSession::with_language(Language::Simpl)` chooses Simplicity.
 
 The session preserves the formatter's detailed error state internally while
 exposing one stable success check to CLI and integration callers.

@@ -1,5 +1,12 @@
 # Unreleased
 
+## Added
+
+* Add Simplicity (`.simpl`) formatting with `simfmt --simpl`. `--simf` stands for SimplicityHL, which stays the default.
+* Add `pretty_simpl_please` and `FormatterSession::with_language` to `prettysimf`.
+* Add `[simf]` and `[simpl]` tables to `simfmt.toml` for options of one language.
+* Add logs of the formatting steps, enabled with the `SIMFMT_LOG` environment variable.
+
 # 0.0.4 - 2026-12-08
 
 ## Added
