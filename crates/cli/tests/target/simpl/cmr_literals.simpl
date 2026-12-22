@@ -1,0 +1,4 @@
+left := assertl (drop unit) #0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+right := comp
+    (pair (injr unit) unit)
+    (assertr #0123456789abcdef0123456789ABCDEF0123456789abcdef0123456789abcdef drop unit)

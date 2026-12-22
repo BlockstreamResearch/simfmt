@@ -16,8 +16,23 @@ newline_style = "auto"
 When formatting a file, values are selected in this order:
 
 ```text
-defaults < simfmt.toml < --config key=value
+defaults < top level of simfmt.toml < [simf] or [simpl] < --config key=value
 ```
+
+## Options for one language
+
+Top-level options apply to both languages. The `[simf]` table overrides them for
+SimplicityHL, and the `[simpl]` table for Simplicity:
+
+```toml
+line_width = 100
+
+[simpl]
+line_width = 120
+```
+
+All formatting options below can stand in these tables. simfmt warns about
+other keys and ignores them.
 
 ## `indent_width`
 

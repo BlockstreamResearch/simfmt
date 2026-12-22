@@ -1,7 +1,7 @@
-use crate::simplicity_fmt::core::{Context, SyntaxKind, Trivia};
-
 use either::Either;
 use pretty::RcDoc;
+use tracing::trace;
+
 use simplicityhl::error::Span;
 use simplicityhl::parse::{
     Assignment, Call, EnumConstruction, EnumDeclaration, EnumMatch, EnumMatchArm, EnumVariant, Expression,
@@ -10,6 +10,8 @@ use simplicityhl::parse::{
 };
 use simplicityhl::pattern::Pattern;
 use simplicityhl::types::{AliasedType, TypeDeconstructible};
+
+use crate::simf_fmt::core::{Context, SyntaxKind, Trivia};
 
 pub(super) trait Doc {
     fn to_doc<'src>(&self, context: &mut Context<'_>) -> Option<RcDoc<'src>>;
@@ -184,6 +186,8 @@ fn gap_doc<'src>(context: &mut Context<'_>, start: usize, end: usize, layout: Ga
     let trivia = context.trivia.take_gap(start, end);
     let newline_count = trivia.iter().filter(|trivia| trivia.is_newline()).count();
     let comments: Vec<_> = trivia.into_iter().filter(Trivia::is_comment).collect();
+    trace!(start, end, ?layout, comments = comments.len(), "gap");
+
     if comments.is_empty() {
         return default_gap_doc(layout, newline_count);
     }

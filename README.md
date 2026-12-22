@@ -9,9 +9,9 @@
 This repository consists form two crates, which can be used separately.
 
 * [`simfmt`](./crates/cli/README.md)
-  A tool for formatting [SimplicityHL][1] code according to style guidelines.
+  A tool for formatting [SimplicityHL][1] and Simplicity code according to style guidelines.
 * [`prettysimf`](./crates/prettysimf/README.md)
-  A library for formatting [SimplicityHL][1] code inplace in code. To emit already pretty formatted files.
+  A library for formatting [SimplicityHL][1] and Simplicity code inplace in code. To emit already pretty formatted files.
 
 If you'd like to help out, see [Contributing.md](Contributing.md) and our [Code of Conduct](CODE_OF_CONDUCT.md).
 
@@ -29,6 +29,8 @@ fn main() {
         pretty_simf_please(source.to_owned(), FormatOptions::default())?;
 }
 ```
+
+For Simplicity (`.simpl`), use `pretty_simpl_please` in the same way.
 
 ## Using `simfmt` as a formatter
 
@@ -78,6 +80,14 @@ In this case `simfmt` will read a code from stdin and write formatting to stdout
 ```sh
 $ echo "fn     main() {}" | simfmt
 fn main() {}
+```
+
+`simfmt` formats SimplicityHL by default. Use `--simpl` to format Simplicity, the human-readable encoding in `.simpl`
+files. All other options work for both languages:
+
+```sh
+$ simfmt --simpl program.simpl    # Simplicity
+$ simfmt --simf contract.simf     # SimplicityHL, same as without the flag
 ```
 
 For more information, including arguments and emit options, see `simfmt --help`.

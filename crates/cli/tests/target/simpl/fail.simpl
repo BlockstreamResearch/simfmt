@@ -1,0 +1,2 @@
+stop := fail 0x0123456789abcdef0123456789abcdef
+main := comp (pair (injl unit) unit) (case unit stop) : 1 -> 1

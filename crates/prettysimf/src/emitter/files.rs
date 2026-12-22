@@ -1,6 +1,6 @@
-use super::{Emitter, EmitterResult, FormattedFile, Write, ensure_real_path, io};
-
 use std::fs;
+
+use super::{Emitter, EmitterResult, FormattedFile, Write, ensure_real_path, io};
 
 #[derive(Debug, Default)]
 pub(crate) struct FilesEmitter {

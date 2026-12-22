@@ -5,6 +5,8 @@ use tracing_subscriber::EnvFilter;
 fn main() {
     tracing_subscriber::fmt()
         .with_env_filter(EnvFilter::from_env("SIMFMT_LOG"))
+        // stdout is for formatted code
+        .with_writer(std::io::stderr)
         .init();
     let opts = simfmt::make_opts();
 

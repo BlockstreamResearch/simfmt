@@ -2,7 +2,10 @@ use std::fs;
 use std::io::{self, ErrorKind};
 use std::path::{Path, PathBuf};
 
-use prettysimf::driver::{FmtConfig, PartialConfig};
+use prettysimf::driver::{ConfigFile, FmtConfig, Language, PartialConfig};
+use serde::Deserialize;
+use toml::de::{DeTable, DeValue};
+use tracing::debug;
 
 /// Defines acceptable names for configuration discovery
 const CONFIG_FILE_NAMES: [&str; 2] = [".simfmt.toml", "simfmt.toml"];
@@ -25,8 +28,6 @@ pub(crate) enum ConfigError {
         #[source]
         source: toml::de::Error,
     },
-    #[error("config file is not a TOML table: `{0}`")]
-    NotTable(PathBuf),
 }
 
 fn io_error(path: &Path, source: io::Error) -> ConfigError {
@@ -123,33 +124,48 @@ fn resolve_explicit_config_path(path: &Path) -> Result<PathBuf, ConfigError> {
     }
 }
 
-fn read_config(path: &Path) -> Result<PartialConfig, ConfigError> {
-    let toml_str = fs::read_to_string(path).map_err(|source| io_error(path, source))?;
+fn read_config(path: &Path) -> Result<ConfigFile, ConfigError> {
+    let text = fs::read_to_string(path).map_err(|source| io_error(path, source))?;
+    let invalid = |mut source: toml::de::Error| {
+        source.set_input(Some(&text));
 
-    let parsed: toml::Value = toml::from_str(&toml_str).map_err(|source| ConfigError::Invalid {
-        path: path.to_path_buf(),
-        source,
-    })?;
-
-    let Some(table) = parsed.as_table() else {
-        return Err(ConfigError::NotTable(path.to_path_buf()));
+        ConfigError::Invalid {
+            path: path.to_path_buf(),
+            source,
+        }
     };
 
-    for key in table.keys() {
-        if !FmtConfig::is_valid_key(key) {
+    let table = DeTable::parse(&text).map_err(invalid)?;
+
+    for key in option_keys(table.get_ref()) {
+        if !ConfigFile::is_valid_key(&key) {
             eprintln!("Warning: Unknown configuration option `{key}`");
         }
     }
 
-    toml::from_str(&toml_str).map_err(|source| ConfigError::Invalid {
-        path: path.to_path_buf(),
-        source,
-    })
+    ConfigFile::deserialize(toml::Deserializer::from(table)).map_err(invalid)
+}
+
+/// Lists the options set in a config file. Options in a language table are named `simf.<option>`.
+fn option_keys(table: &DeTable<'_>) -> Vec<String> {
+    let mut keys = Vec::new();
+
+    for (key, value) in table {
+        match (key.get_ref().as_ref(), value.get_ref()) {
+            (language @ ("simf" | "simpl"), DeValue::Table(options)) => {
+                keys.extend(options.keys().map(|option| format!("{language}.{}", option.get_ref())));
+            }
+            (option, _) => keys.push(option.to_owned()),
+        }
+    }
+
+    keys
 }
 
 /// Loads a config using an explicit config path when supplied, otherwise searching from the input path.
-/// Command line overrides are applied last.
+/// The table of `language` overrides the top-level options, and command line overrides are applied last.
 pub(crate) fn load_config(
+    language: Language,
     input_path: Option<&Path>,
     explicit_config_path: Option<&Path>,
     options_override: Option<PartialConfig>,
@@ -169,9 +185,14 @@ pub(crate) fn load_config(
     } else {
         None
     };
+    debug!(?language, ?config_path, "config file resolved");
 
     if let Some(config_path) = config_path {
-        final_config.apply_override(read_config(&config_path)?);
+        let file = read_config(&config_path)?;
+        final_config.apply_override(match language {
+            Language::Simf => file.get_simf_conf(),
+            Language::Simpl => file.get_simpl_conf(),
+        });
         resolved_path = Some(config_path);
     }
 
@@ -179,16 +200,20 @@ pub(crate) fn load_config(
         final_config.apply_override(opts);
     }
 
+    debug!(options = ?final_config.all_options(), "effective config");
+
     Ok((final_config, resolved_path))
 }
 
 #[cfg(test)]
 mod tests {
-    use super::*;
-    use prettysimf::NewlineStyle;
-    use prettysimf::driver::{Color, EmitMode, Verbosity};
     use std::sync::atomic::{AtomicUsize, Ordering};
     use std::time::{SystemTime, UNIX_EPOCH};
+
+    use prettysimf::NewlineStyle;
+    use prettysimf::driver::{Color, EmitMode, Verbosity};
+
+    use super::*;
 
     static NEXT_TEST_DIRECTORY: AtomicUsize = AtomicUsize::new(0);
 
@@ -222,7 +247,7 @@ mod tests {
 
     #[test]
     fn no_paths_or_overrides_use_default_config() {
-        let (config, path) = load_config(None, None, None).unwrap();
+        let (config, path) = load_config(Language::Simf, None, None, None).unwrap();
 
         assert_eq!(path, None);
         assert_eq!(
@@ -258,7 +283,7 @@ mod tests {
             line_width: Some(120),
             ..PartialConfig::default()
         };
-        let (config, path) = load_config(Some(&input), None, Some(cli)).unwrap();
+        let (config, path) = load_config(Language::Simf, Some(&input), None, Some(cli)).unwrap();
 
         assert_eq!(path, Some(nested.join(".simfmt.toml").canonicalize().unwrap()));
         assert_eq!(config.indent_width(), 6);
@@ -283,7 +308,7 @@ mod tests {
         fs::write(&standard, "indent_width = 2\n").unwrap();
         fs::write(&dotfile, "indent_width = 8\n").unwrap();
 
-        let (config, path) = load_config(Some(&input), Some(&explicit_directory), None).unwrap();
+        let (config, path) = load_config(Language::Simf, Some(&input), Some(&explicit_directory), None).unwrap();
 
         assert_eq!(path, Some(dotfile.canonicalize().unwrap()));
         assert_eq!(config.indent_width(), 8);
@@ -298,7 +323,7 @@ mod tests {
         fs::write(directory.path().join("simfmt.toml"), "indent_width = 2\n").unwrap();
         fs::write(&explicit, "indent_width = 8\n").unwrap();
 
-        let (config, path) = load_config(Some(&input), Some(&explicit), None).unwrap();
+        let (config, path) = load_config(Language::Simf, Some(&input), Some(&explicit), None).unwrap();
 
         assert_eq!(path, Some(explicit.canonicalize().unwrap()));
         assert_eq!(config.indent_width(), 8);
@@ -310,7 +335,7 @@ mod tests {
         let config_path = directory.path().join("custom.toml");
         fs::write(&config_path, "line_width = 144\nfuture_option = true\n").unwrap();
 
-        let (config, path) = load_config(None, Some(&config_path), None).unwrap();
+        let (config, path) = load_config(Language::Simf, None, Some(&config_path), None).unwrap();
 
         assert_eq!(path, Some(config_path.canonicalize().unwrap()));
         assert_eq!(config.line_width(), 144);
@@ -321,7 +346,7 @@ mod tests {
         let directory = TestDirectory::new();
         let missing = directory.path().join("missing.toml");
 
-        let error = load_config(None, Some(&missing), None).unwrap_err();
+        let error = load_config(Language::Simf, None, Some(&missing), None).unwrap_err();
 
         assert!(error.to_string().contains("unable to find config file for path"));
         assert!(error.to_string().contains(&missing.display().to_string()));
@@ -333,7 +358,7 @@ mod tests {
         let empty = directory.path().join("empty");
         fs::create_dir(&empty).unwrap();
 
-        let error = load_config(None, Some(&empty), None).unwrap_err();
+        let error = load_config(Language::Simf, None, Some(&empty), None).unwrap_err();
 
         assert!(error.to_string().contains("unable to find a simfmt config file in"));
         assert!(error.to_string().contains(&empty.display().to_string()));
@@ -345,7 +370,7 @@ mod tests {
         let config_path = directory.path().join("malformed.toml");
         fs::write(&config_path, "indent_width = [").unwrap();
 
-        let error = load_config(None, Some(&config_path), None).unwrap_err();
+        let error = load_config(Language::Simf, None, Some(&config_path), None).unwrap_err();
 
         assert!(error.to_string().contains("invalid config"));
         assert!(error.to_string().contains(&config_path.display().to_string()));
@@ -357,9 +382,56 @@ mod tests {
         let config_path = directory.path().join("invalid-value.toml");
         fs::write(&config_path, "indent_width = \"wide\"\n").unwrap();
 
-        let error = load_config(None, Some(&config_path), None).unwrap_err();
+        let error = load_config(Language::Simf, None, Some(&config_path), None).unwrap_err();
 
         assert!(error.to_string().contains("invalid config"));
         assert!(error.to_string().contains(&config_path.display().to_string()));
+    }
+
+    #[test]
+    fn language_table_applies_between_top_level_and_cli_overrides() {
+        let directory = TestDirectory::new();
+        let config_path = directory.path().join("simfmt.toml");
+        fs::write(
+            &config_path,
+            "indent_width = 2\nline_width = 80\n[simf]\nline_width = 90\n[simpl]\nindent_width = 8\nline_width = 120\n",
+        )
+        .unwrap();
+        let cli = PartialConfig {
+            line_width: Some(60),
+            ..PartialConfig::default()
+        };
+
+        let (simf, _) = load_config(Language::Simf, None, Some(&config_path), None).unwrap();
+        let (simpl, _) = load_config(Language::Simpl, None, Some(&config_path), None).unwrap();
+        let (overridden, _) = load_config(Language::Simpl, None, Some(&config_path), Some(cli)).unwrap();
+
+        assert_eq!((simf.indent_width(), simf.line_width()), (2, 90));
+        assert_eq!((simpl.indent_width(), simpl.line_width()), (8, 120));
+        assert_eq!((overridden.indent_width(), overridden.line_width()), (8, 60));
+    }
+
+    #[test]
+    fn option_keys_include_language_tables() {
+        let table =
+            DeTable::parse("line_width = 80\nfoo = 1\n[simpl]\nfoo = 1\nline_width = 80\n[other]\nbar = 1\n").unwrap();
+
+        let mut unknown = option_keys(table.get_ref());
+        unknown.retain(|key| !ConfigFile::is_valid_key(key));
+        unknown.sort();
+
+        assert_eq!(unknown, ["foo", "other", "simpl.foo"]);
+    }
+
+    #[test]
+    fn invalid_value_in_a_language_table_points_at_the_line() {
+        let directory = TestDirectory::new();
+        let config_path = directory.path().join("simfmt.toml");
+        fs::write(&config_path, "[simpl]\nline_width = \"wide\"\n").unwrap();
+
+        let error = load_config(Language::Simf, None, Some(&config_path), None).unwrap_err();
+
+        assert!(error.to_string().contains("line 2"), "{error}");
+        assert!(error.to_string().contains("line_width = \"wide\""), "{error}");
     }
 }

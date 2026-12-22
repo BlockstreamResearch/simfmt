@@ -1,0 +1,32 @@
+---- Comments in every place ----
+-- indented
+
+-- after blank lines
+bit := const 0b1 --no spaces around
+unit--name := unit -- `--` is part of the name
+
+-- before a declaration
+declared -- after the name
+    : -- after the colon
+    1 -> -- after the arrow
+    2
+declared := bit
+
+nested := comp -- after the combinator
+    -- before the first argument
+    (pair -- inside parentheses
+        bit
+        -- before the last argument
+        unit--name -- after the last argument
+    ) -- after the parenthesis
+    (take
+        iden) -- before the type
+    -- own line before the type
+    : 1 -> 2 -- after the type
+-- after a definition
+
+main := -- after the assignment
+    comp (pair nested declared) unit
+
+-- at the end
+--

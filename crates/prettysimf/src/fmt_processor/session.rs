@@ -2,23 +2,29 @@ use std::io;
 use std::io::Write;
 use std::sync::Arc;
 
+use tracing::debug;
+
 use crate::config::{FmtConfig, PartialConfig};
 use crate::emitter::Emitter;
 use crate::error::ErrorKind;
-use crate::fmt_processor::{FormatContext, FormatHandler, RawFormatContext, ReportedErrors};
+use crate::fmt_processor::{FormatContext, FormatHandler, LangFormatter, RawFormatContext, ReportedErrors};
+use crate::language::Language;
 use crate::reporter::{FormatReport, FormatReportFormatterBuilder};
+use crate::simf_fmt::SimfFormatter;
+use crate::simpl_fmt::SimplFormatter;
 use crate::source_file;
 use crate::utils::{FileName, FormatInput, Timer, should_emit_verbose};
 
 /// A session is a run of simfmt across single or multiple inputs.
 pub struct FormatterSession<'b, T: Write> {
     config: FmtConfig,
+    language: Language,
     out: Option<&'b mut T>,
     errors: ReportedErrors,
     emitter: Box<dyn Emitter + 'b>,
 }
 
-pub(crate) fn format_project<T: FormatHandler>(
+pub(crate) fn format_project<L: LangFormatter, T: FormatHandler>(
     input: FormatInput,
     config: &FmtConfig,
     handler: &mut T,
@@ -29,16 +35,19 @@ pub(crate) fn format_project<T: FormatHandler>(
 
     let mut context = FormatContext::new(report, config, handler);
     let raw_ctx = RawFormatContext::new(input)?;
+    debug!(file = %main_file, bytes = raw_ctx.input_text().len(), "formatting started");
 
     let timer = Timer::start();
 
-    let parsed = raw_ctx.parse();
+    let parsed = L::parse(raw_ctx.input_text());
     let timer = timer.done_parsing();
+    debug!(file = %main_file, ok = parsed.is_ok(), "parsed");
 
     should_emit_verbose(input_is_stdin, config, || println!("Formatting {main_file}"));
 
     let formatting_config = config.formatting_config();
-    let formatted = parsed.and_then(|parsed| raw_ctx.render(&parsed, &formatting_config));
+    let formatted = parsed.and_then(|parsed| L::render(&parsed, raw_ctx.input_text(), &formatting_config));
+    debug!(file = %main_file, ok = formatted.is_ok(), "rendered");
 
     context.finish_file(raw_ctx, formatted)?;
 
@@ -58,7 +67,11 @@ pub(crate) fn format_project<T: FormatHandler>(
 impl<'b, T: Write + 'b> FormatterSession<'b, T> {
     pub(crate) fn format_input_inner(&mut self, input: FormatInput) -> Result<FormatReport, ErrorKind> {
         let config = self.config.clone();
-        let format_result = format_project(input, &config, self);
+        debug!(language = ?self.language, "formatter chosen");
+        let format_result = match self.language {
+            Language::Simf => format_project::<SimfFormatter, _>(input, &config, self),
+            Language::Simpl => format_project::<SimplFormatter, _>(input, &config, self),
+        };
         self.config.record_used_options(&config.used_options());
 
         format_result.inspect(|report| {
@@ -85,13 +98,17 @@ impl<'b, T: Write + 'b> FormatHandler for FormatterSession<'b, T> {
                 &mut *self.emitter,
                 self.config.newline_style(),
             ) {
-                Ok(ref result) if result.has_diff => report.add_diff(),
+                Ok(result) => {
+                    debug!(file = %path, has_diff = result.has_diff, "emitted");
+                    if result.has_diff {
+                        report.add_diff();
+                    }
+                }
                 Err(e) => {
                     // Create a new error with path_str to help users see which files failed
                     let err_msg = format!("{path}: {e}");
                     return Err(io::Error::new(e.kind(), err_msg).into());
                 }
-                _ => {}
             }
         }
         Ok(())
@@ -109,10 +126,18 @@ impl<'b, T: Write + 'b> FormatterSession<'b, T> {
 
         FormatterSession {
             config,
+            language: Language::default(),
             out,
             emitter,
             errors: ReportedErrors::default(),
         }
+    }
+
+    /// Sets the language of the inputs. The default is `SimplicityHL`.
+    #[must_use]
+    pub fn with_language(mut self, language: Language) -> Self {
+        self.language = language;
+        self
     }
 
     /// The main entry point for Rustfmt. Formats the given input according to the

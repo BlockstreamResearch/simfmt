@@ -1,8 +1,8 @@
 use std::ops::Range;
 
-use crate::error::ErrorKind;
-
 use simplicityhl::error::{Diagnostic, Location};
+
+use crate::error::ErrorKind;
 
 #[derive(Debug)]
 pub(crate) struct FormattingError {
@@ -30,6 +30,15 @@ impl FormattingError {
             line_buffer: source.to_owned(),
             message: Some(simplicity_err.to_string()),
             span,
+        }
+    }
+
+    pub(crate) fn from_parse_error(message: String, span: Range<usize>, source: &str) -> FormattingError {
+        FormattingError {
+            kind: ErrorKind::ParseError,
+            line_buffer: source.to_owned(),
+            message: Some(message),
+            span: Some(Self::clamped_span(source, span)),
         }
     }
 

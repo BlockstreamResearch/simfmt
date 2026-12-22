@@ -2,6 +2,7 @@ use std::env;
 use std::path::Path;
 use std::process::{Command, ExitStatus};
 
+mod logging;
 #[path = "ui/mod.rs"]
 mod ui;
 

@@ -1,0 +1,3 @@
+some := injr jet_one_32 : 1->2^32 ?
+none := injl unit : 1 -> ( 2 * 2^8 ) ? ?
+infer := comp jet_one_32 unit : 1 -> _

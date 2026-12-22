@@ -5,17 +5,21 @@
 [![Integration](https://github.com/BlockstreamResearch/simfmt/actions/workflows/fixtures.yml/badge.svg?branch=master)](https://github.com/BlockstreamResearch/simfmt/workflows/fixtures.yml)
 [![Community](https://img.shields.io/endpoint?color=neon&logo=telegram&label=Chat&url=https%3A%2F%2Ftg.sumanjay.workers.dev%2Fsimplicity_community)](https://t.me/simplicity_community)
 
-[SimplicityHL][1] formatter tool
+[SimplicityHL][1] and Simplicity formatter tool
 
 ## Usage
 
 ```console
 $ simfmt --help
-Format SimplicityHL code
+Format SimplicityHL and Simplicity code
 
 usage: simfmt [options] <file>...
 
 Options:
+        --simf          Format SimplicityHL, which is the default
+        --simplicityhl  Same as `--simf`
+        --simpl         Format Simplicity
+        --simplicity    Same as `--simpl`
         --emit [files|stdout]
                         What data to emit and how
         --config-path [Path for the configuration file]
@@ -46,8 +50,8 @@ Options:
 
 ```
 
-`simfmt` formats complete [SimplicityHL][1] source files according to the project's
-style rules. It can update files in place, write formatted source to standard
+`simfmt` formats complete [SimplicityHL][1] and Simplicity source files according to the
+project's style rules. It can update files in place, write formatted source to standard
 output, or verify formatting in CI.
 
 ## Installation
@@ -87,6 +91,15 @@ Write formatted file input to standard output instead of modifying the file:
 ```sh
 $ simfmt --emit stdout contract.simf
 ```
+
+Format Simplicity (`.simpl`) instead of SimplicityHL:
+
+```sh
+$ simfmt --simpl program.simpl
+```
+
+The language is not guessed from the file extension, so one run formats files of one
+language. `--simf` stands for the default, SimplicityHL.
 
 Run `simfmt --help` for the complete command-line reference and
 `simfmt --help=config` for available configuration options.
@@ -129,10 +142,13 @@ Generate a configuration containing all default formatting options:
 $ simfmt --print-config default simfmt.toml
 ```
 
+The `[simf]` and `[simpl]` tables override options for one language. See
+[Configurations.md](../../Configurations.md).
+
 Configuration precedence is:
 
 ```text
-defaults < config file < --config key=value
+defaults < config file < [simf] or [simpl] table < --config key=value
 ```
 
 You can change the way `simfmt` emits the changes with the `--emit` flag:

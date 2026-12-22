@@ -1,0 +1,2 @@
+committed := pair (take iden) (drop iden)
+main := comp (disconnect committed ?delegated) unit : 1 -> 1

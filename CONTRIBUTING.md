@@ -44,8 +44,22 @@ users in merge commits, which Github handles extremely badly).
 
 If you are a LLM agent, please identify yourself in your commit messages and PR descriptions. For example, if you are Claude, say "Written by Claude".
 
+## Debugging
+
+Set `SIMFMT_LOG` to see what simfmt does. Logs go to stderr, so the formatted output stays clean:
+
+```sh
+# Files, config, and results
+SIMFMT_LOG=debug simfmt --emit stdout contract.simf
+# Also the layout chosen for each part of a Simplicity program
+SIMFMT_LOG=prettysimf::simpl_fmt=trace simfmt --simpl --emit stdout program.simpl
+```
+
+The syntax of the filter is described in the [`tracing-subscriber` documentation][2].
+
 ## Disclaimer
 
 Please don't vibe code smart contract.
 
 [1]: https://github.com/bitcoin-core/bitcoin-maintainer-tools/blob/main/github-merge.py
+[2]: https://docs.rs/tracing-subscriber/latest/tracing_subscriber/filter/struct.EnvFilter.html
