@@ -16,12 +16,12 @@ mod simpl_fmt;
 mod source_file;
 mod utils;
 
-pub use api::{FormatOptions, PrettySimfError, pretty_simf_please};
+pub use api::{FormatOptions, PrettySimfError, pretty_simf_please, pretty_simpl_please};
 pub use config::NewlineStyle;
 
 /// Advanced API shared by command-line tools and formatter integrations.
 ///
-/// Most applications only need [`pretty_simf_please`] and [`FormatOptions`]
+/// Most applications only need [`pretty_simf_please`], [`pretty_simpl_please`] and [`FormatOptions`]
 /// from the crate root. The driver API additionally exposes configuration,
 /// output modes, and stateful formatting sessions.
 pub mod driver {

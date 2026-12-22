@@ -8,14 +8,17 @@ use crate::config::{FmtConfig, PartialConfig};
 use crate::emitter::Emitter;
 use crate::error::ErrorKind;
 use crate::fmt_processor::{FormatContext, FormatHandler, LangFormatter, RawFormatContext, ReportedErrors};
+use crate::language::Language;
 use crate::reporter::{FormatReport, FormatReportFormatterBuilder};
 use crate::simf_fmt::SimfFormatter;
+use crate::simpl_fmt::SimplFormatter;
 use crate::source_file;
 use crate::utils::{FileName, FormatInput, Timer, should_emit_verbose};
 
 /// A session is a run of simfmt across single or multiple inputs.
 pub struct FormatterSession<'b, T: Write> {
     config: FmtConfig,
+    language: Language,
     out: Option<&'b mut T>,
     errors: ReportedErrors,
     emitter: Box<dyn Emitter + 'b>,
@@ -64,7 +67,11 @@ pub(crate) fn format_project<L: LangFormatter, T: FormatHandler>(
 impl<'b, T: Write + 'b> FormatterSession<'b, T> {
     pub(crate) fn format_input_inner(&mut self, input: FormatInput) -> Result<FormatReport, ErrorKind> {
         let config = self.config.clone();
-        let format_result = format_project::<SimfFormatter, _>(input, &config, self);
+        debug!(language = ?self.language, "formatter chosen");
+        let format_result = match self.language {
+            Language::Simf => format_project::<SimfFormatter, _>(input, &config, self),
+            Language::Simpl => format_project::<SimplFormatter, _>(input, &config, self),
+        };
         self.config.record_used_options(&config.used_options());
 
         format_result.inspect(|report| {
@@ -119,10 +126,18 @@ impl<'b, T: Write + 'b> FormatterSession<'b, T> {
 
         FormatterSession {
             config,
+            language: Language::default(),
             out,
             emitter,
             errors: ReportedErrors::default(),
         }
+    }
+
+    /// Sets the language of the inputs. The default is `SimplicityHL`.
+    #[must_use]
+    pub fn with_language(mut self, language: Language) -> Self {
+        self.language = language;
+        self
     }
 
     /// The main entry point for Rustfmt. Formats the given input according to the

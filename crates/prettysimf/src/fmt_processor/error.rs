@@ -33,6 +33,15 @@ impl FormattingError {
         }
     }
 
+    pub(crate) fn from_parse_error(message: String, span: Range<usize>, source: &str) -> FormattingError {
+        FormattingError {
+            kind: ErrorKind::ParseError,
+            line_buffer: source.to_owned(),
+            message: Some(message),
+            span: Some(Self::clamped_span(source, span)),
+        }
+    }
+
     pub(crate) fn from_error_kind(kind: ErrorKind, source: &str) -> FormattingError {
         let span = match &kind {
             ErrorKind::LostComment { start, end, .. } => Some(Self::clamped_span(source, *start..*end)),
