@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 use prettysimf::driver::{ConfigFile, FmtConfig, Language, PartialConfig};
 use serde::Deserialize;
 use toml::de::{DeTable, DeValue};
+use tracing::debug;
 
 /// Defines acceptable names for configuration discovery
 const CONFIG_FILE_NAMES: [&str; 2] = [".simfmt.toml", "simfmt.toml"];
@@ -184,6 +185,7 @@ pub(crate) fn load_config(
     } else {
         None
     };
+    debug!(?language, ?config_path, "config file resolved");
 
     if let Some(config_path) = config_path {
         let file = read_config(&config_path)?;
@@ -197,6 +199,8 @@ pub(crate) fn load_config(
     if let Some(opts) = options_override {
         final_config.apply_override(opts);
     }
+
+    debug!(options = ?final_config.all_options(), "effective config");
 
     Ok((final_config, resolved_path))
 }

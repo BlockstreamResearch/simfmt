@@ -1,5 +1,7 @@
 use std::sync::Arc;
 
+use tracing::debug;
+
 use crate::config::{FmtConfig, NewlineStyle};
 use crate::error::ErrorKind;
 use crate::fmt_processor::{FormatHandler, FormattingError};
@@ -51,6 +53,7 @@ impl<'a, T: FormatHandler + 'a> FormatContext<'a, T> {
         let mut formatted = match formatted {
             Ok(formatted) => formatted,
             Err(errors) => {
+                debug!(file = %raw_ctx.file, errors = errors.len(), "formatting failed");
                 let has_parsing_errors = errors.iter().any(|error| matches!(&error.kind, ErrorKind::ParseError));
                 self.report.append(raw_ctx.file, errors);
                 if has_parsing_errors {
@@ -59,6 +62,8 @@ impl<'a, T: FormatHandler + 'a> FormatContext<'a, T> {
                 return Ok(());
             }
         };
+
+        debug!(file = %raw_ctx.file, newline_style = %self.fmt_config.newline_style(), "applying newline style");
 
         ensure_single_trailing_newline(
             self.fmt_config.newline_style(),

@@ -1,5 +1,6 @@
 use either::Either;
 use pretty::RcDoc;
+use tracing::trace;
 
 use simplicityhl::error::Span;
 use simplicityhl::parse::{
@@ -185,6 +186,8 @@ fn gap_doc<'src>(context: &mut Context<'_>, start: usize, end: usize, layout: Ga
     let trivia = context.trivia.take_gap(start, end);
     let newline_count = trivia.iter().filter(|trivia| trivia.is_newline()).count();
     let comments: Vec<_> = trivia.into_iter().filter(Trivia::is_comment).collect();
+    trace!(start, end, ?layout, comments = comments.len(), "gap");
+
     if comments.is_empty() {
         return default_gap_doc(layout, newline_count);
     }

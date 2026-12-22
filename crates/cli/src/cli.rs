@@ -9,6 +9,7 @@ use getopts::{Matches, Options};
 use prettysimf::driver::{
     Color, EmitMode, FmtConfig, FormatInput, FormatterSession, Language, PartialConfig, Verbosity,
 };
+use tracing::debug;
 
 use crate::config::load_config;
 use crate::error::OperationError;
@@ -222,6 +223,7 @@ impl GetOptsOptions {
 pub fn execute(opts: &Options) -> anyhow::Result<i32> {
     let matches = opts.parse(env::args().skip(1))?;
     let options = GetOptsOptions::from_matches(&matches)?;
+    debug!(?options, "command line parsed");
 
     match determine_operation(&matches)? {
         Operation::Help(HelpOp::None) => {

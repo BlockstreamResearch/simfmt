@@ -2,6 +2,8 @@ use std::io;
 use std::io::Write;
 use std::sync::Arc;
 
+use tracing::debug;
+
 use crate::config::{FmtConfig, PartialConfig};
 use crate::emitter::Emitter;
 use crate::error::ErrorKind;
@@ -30,16 +32,19 @@ pub(crate) fn format_project<L: LangFormatter, T: FormatHandler>(
 
     let mut context = FormatContext::new(report, config, handler);
     let raw_ctx = RawFormatContext::new(input)?;
+    debug!(file = %main_file, bytes = raw_ctx.input_text().len(), "formatting started");
 
     let timer = Timer::start();
 
     let parsed = L::parse(raw_ctx.input_text());
     let timer = timer.done_parsing();
+    debug!(file = %main_file, ok = parsed.is_ok(), "parsed");
 
     should_emit_verbose(input_is_stdin, config, || println!("Formatting {main_file}"));
 
     let formatting_config = config.formatting_config();
     let formatted = parsed.and_then(|parsed| L::render(&parsed, raw_ctx.input_text(), &formatting_config));
+    debug!(file = %main_file, ok = formatted.is_ok(), "rendered");
 
     context.finish_file(raw_ctx, formatted)?;
 
@@ -86,13 +91,17 @@ impl<'b, T: Write + 'b> FormatHandler for FormatterSession<'b, T> {
                 &mut *self.emitter,
                 self.config.newline_style(),
             ) {
-                Ok(ref result) if result.has_diff => report.add_diff(),
+                Ok(result) => {
+                    debug!(file = %path, has_diff = result.has_diff, "emitted");
+                    if result.has_diff {
+                        report.add_diff();
+                    }
+                }
                 Err(e) => {
                     // Create a new error with path_str to help users see which files failed
                     let err_msg = format!("{path}: {e}");
                     return Err(io::Error::new(e.kind(), err_msg).into());
                 }
-                _ => {}
             }
         }
         Ok(())
