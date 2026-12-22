@@ -12,6 +12,7 @@ mod language;
 mod newline_style;
 mod reporter;
 mod simf_fmt;
+mod simpl_fmt;
 mod source_file;
 mod utils;
 

@@ -15,6 +15,7 @@ repository.workspace = true
 workspace = true
 
 [dependencies]
+simplicity-lang = { workspace = true }
 simplicityhl = { workspace = true }
 
 annotate-snippets = { workspace = true }

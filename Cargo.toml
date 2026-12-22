@@ -20,6 +20,7 @@ multiple_crate_versions = "allow"
 [workspace.dependencies]
 prettysimf = { path = "./crates/prettysimf", version = "=0.0.2" }
 
+simplicity-lang = { version = "0.10.0", features = ["human_encoding"] }
 simplicityhl = { version = "0.10.0", features = ["fmt"] }
 
 annotate-snippets = { version = "0.12.16" }
@@ -34,3 +35,7 @@ thiserror = { version = "2.0.18" }
 toml = { version = "0.9.8" }
 tracing = { version = "0.1.44" }
 tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
+
+# `FmtToken` is not in a published `simplicity-lang` yet
+[patch.crates-io]
+simplicity-lang = { git = "https://github.com/ikripaka/rust-simplicity", rev = "71ee1d5bfab9d86446576caca5edd300972c0e4a" }
