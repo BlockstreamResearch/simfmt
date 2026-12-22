@@ -44,6 +44,10 @@ enum HelpOp {
 pub fn make_opts() -> Options {
     let mut opts = Options::new();
 
+    opts.optflag("", "simf", "Format SimplicityHL, which is the default");
+    opts.optflag("", "simplicityhl", "Same as `--simf`");
+    opts.optflag("", "simpl", "Format Simplicity");
+    opts.optflag("", "simplicity", "Same as `--simpl`");
     opts.optopt("", "emit", "What data to emit and how", "[files|stdout]");
     opts.optopt(
         "",
@@ -92,6 +96,7 @@ pub fn make_opts() -> Options {
 #[derive(Clone, Debug, Default)]
 #[allow(clippy::struct_excessive_bools)]
 struct GetOptsOptions {
+    language: Language,
     quiet: bool,
     verbose: bool,
     config_path: Option<PathBuf>,
@@ -108,6 +113,7 @@ impl GetOptsOptions {
     #[allow(clippy::field_reassign_with_default)]
     fn from_matches(matches: &Matches) -> anyhow::Result<GetOptsOptions> {
         let mut options = GetOptsOptions::default();
+        options.language = language_from_matches(matches)?;
         options.verbose = matches.opt_present("verbose");
         options.quiet = matches.opt_present("quiet");
         if options.verbose && options.quiet {
@@ -258,7 +264,7 @@ pub fn execute(opts: &Options) -> anyhow::Result<i32> {
             let input_path = file.parent().unwrap_or(Path::new("."));
 
             let (config, _) = load_config(
-                Language::Simf,
+                options.language,
                 Some(input_path),
                 options.config_path(),
                 Some(options.to_partial_config()?),
@@ -270,7 +276,7 @@ pub fn execute(opts: &Options) -> anyhow::Result<i32> {
         }
         Operation::Stdin { input } => {
             let (mut config, _) = load_config(
-                Language::Simf,
+                options.language,
                 Some(Path::new(".")),
                 options.config_path(),
                 Some(options.to_partial_config()?),
@@ -286,7 +292,7 @@ pub fn execute(opts: &Options) -> anyhow::Result<i32> {
                 config.set().emit_mode(EmitMode::Stdout);
             }
 
-            Ok(format_string(input, config))
+            Ok(format_string(input, config, options.language))
         }
         Operation::Format {
             files,
@@ -295,9 +301,9 @@ pub fn execute(opts: &Options) -> anyhow::Result<i32> {
     }
 }
 
-fn format_string(input: String, config: FmtConfig) -> i32 {
+fn format_string(input: String, config: FmtConfig, language: Language) -> i32 {
     let out = &mut io::stdout();
-    let mut session = FormatterSession::new(config, Some(out));
+    let mut session = FormatterSession::new(config, Some(out)).with_language(language);
 
     session.format_and_emit_report(FormatInput::Text(input));
 
@@ -328,7 +334,7 @@ fn format(files: Vec<PathBuf>, minimal_config_path: Option<String>, options: &Ge
             };
 
             let (local_config, config_path) = load_config(
-                Language::Simf,
+                options.language,
                 input_path,
                 explicit_config_path,
                 Some(cli_config.clone()),
@@ -340,7 +346,7 @@ fn format(files: Vec<PathBuf>, minimal_config_path: Option<String>, options: &Ge
                 println!("Using simfmt config file {} for {}", path.display(), file.display());
             }
 
-            let mut session = FormatterSession::new(local_config, Some(out));
+            let mut session = FormatterSession::new(local_config, Some(out)).with_language(options.language);
             session.format_and_emit_report(FormatInput::File(file));
 
             minimal_config.merge_from(&session.used_options());
@@ -365,7 +371,7 @@ fn print_usage_to_stdout(opts: &Options, reason: &str) {
     } else {
         format!("{reason}\n\n")
     };
-    let msg = format!("{sep}Format SimplicityHL code\n\nusage: simfmt [options] <file>...");
+    let msg = format!("{sep}Format SimplicityHL and Simplicity code\n\nusage: simfmt [options] <file>...");
     println!("{}", opts.usage(&msg));
 }
 
@@ -439,6 +445,17 @@ fn determine_operation(matches: &Matches) -> anyhow::Result<Operation, Operation
     })
 }
 
+fn language_from_matches(matches: &Matches) -> anyhow::Result<Language> {
+    let is_simf = matches.opt_present("simf") || matches.opt_present("simplicityhl");
+    let is_simpl = matches.opt_present("simpl") || matches.opt_present("simplicity");
+
+    match (is_simf, is_simpl) {
+        (true, true) => Err(format_err!("Can't use both `--simf` and `--simpl`")),
+        (_, false) => Ok(Language::Simf),
+        (false, true) => Ok(Language::Simpl),
+    }
+}
+
 fn emit_mode_from_emit_str(emit_str: &str) -> anyhow::Result<EmitMode> {
     match emit_str {
         "files" => Ok(EmitMode::Files),
@@ -494,6 +511,20 @@ mod tests {
         assert!(!toml.contains("emit_mode"));
 
         fs::remove_dir_all(directory).unwrap();
+    }
+
+    #[test]
+    fn language_flags_choose_the_language() {
+        let language = |args: &[&str]| language_from_matches(&make_opts().parse(args).unwrap());
+
+        assert_eq!(language(&[]).unwrap(), Language::Simf);
+        for flag in ["--simf", "--simplicityhl"] {
+            assert_eq!(language(&[flag]).unwrap(), Language::Simf);
+        }
+        for flag in ["--simpl", "--simplicity"] {
+            assert_eq!(language(&[flag]).unwrap(), Language::Simpl);
+        }
+        assert!(language(&["--simplicityhl", "--simpl"]).is_err());
     }
 
     #[test]
