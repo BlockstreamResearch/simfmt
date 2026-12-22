@@ -9,13 +9,17 @@ use super::create_config::create_config;
 use super::options::{Color, NewlineStyle};
 
 create_config! {
-    indent_width: usize = 4, "Number of spaces per tab";
-    line_width: usize = 100, "Maximum width of each line";
-    verbose: Verbosity = Verbosity::Quiet, "How much information to emit to the user";
-    emit_mode: EmitMode = EmitMode::Files, "What data to emit and how";
-    newline_style: NewlineStyle = NewlineStyle::Auto, "Unix or Windows line endings";
-    color: Color = Color::Auto, "Use colored output (if supported)";
-    print_misformatted_file_names: bool = false, "Print names of mismatched files";
+    layout {
+        indent_width: usize = 4, "Number of spaces per tab";
+        line_width: usize = 100, "Maximum width of each line";
+        newline_style: NewlineStyle = NewlineStyle::Auto, "Unix or Windows line endings";
+    }
+    runtime {
+        verbose: Verbosity = Verbosity::Quiet, "How much information to emit to the user";
+        emit_mode: EmitMode = EmitMode::Files, "What data to emit and how";
+        color: Color = Color::Auto, "Use colored output (if supported)";
+        print_misformatted_file_names: bool = false, "Print names of mismatched files";
+    }
 }
 
 impl std::fmt::Display for Verbosity {
@@ -124,5 +128,57 @@ mod tests {
         assert!(!toml.contains("emit_mode"));
         assert!(!toml.contains("print_misformatted_file_names"));
         assert!(!toml.contains("color"));
+    }
+
+    #[test]
+    fn language_tables_override_top_level_options() {
+        let file: ConfigFile = toml::from_str(
+            "indent_width = 2\nline_width = 80\nemit_mode = \"stdout\"\n\
+             [simf]\nline_width = 90\n\
+             [simpl]\nline_width = 120\nnewline_style = \"unix\"\n",
+        )
+        .unwrap();
+
+        assert_eq!(
+            file.get_simf_conf(),
+            PartialConfig {
+                indent_width: Some(2),
+                line_width: Some(90),
+                emit_mode: Some(EmitMode::Stdout),
+                ..PartialConfig::default()
+            }
+        );
+        assert_eq!(
+            file.get_simpl_conf(),
+            PartialConfig {
+                indent_width: Some(2),
+                line_width: Some(120),
+                newline_style: Some(NewlineStyle::Unix),
+                emit_mode: Some(EmitMode::Stdout),
+                ..PartialConfig::default()
+            }
+        );
+    }
+
+    #[test]
+    fn flat_file_gives_every_language_the_same_options() {
+        let file: ConfigFile = toml::from_str("indent_width = 2\nverbose = \"verbose\"\n").unwrap();
+
+        assert_eq!(file.get_simf_conf().indent_width, Some(2));
+        assert_eq!(file.get_simf_conf().verbose, Some(Verbosity::Verbose));
+        assert_eq!(file.get_simf_conf(), file.get_simpl_conf());
+    }
+
+    #[test]
+    fn language_tables_accept_layout_options_only() {
+        assert!(ConfigFile::is_valid_key("line_width"));
+        assert!(ConfigFile::is_valid_key("emit_mode"));
+        assert!(ConfigFile::is_valid_key("simf.line_width"));
+        assert!(ConfigFile::is_valid_key("simpl.newline_style"));
+
+        assert!(!ConfigFile::is_valid_key("foo"));
+        assert!(!ConfigFile::is_valid_key("simpl.foo"));
+        assert!(!ConfigFile::is_valid_key("simpl.emit_mode"));
+        assert!(!ConfigFile::is_valid_key("other.line_width"));
     }
 }

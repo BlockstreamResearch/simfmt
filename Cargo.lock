@@ -1699,6 +1699,7 @@ dependencies = [
  "getopts",
  "paste",
  "prettysimf",
+ "serde",
  "simplicityhl 0.10.0",
  "smplx-std",
  "thiserror",

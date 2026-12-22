@@ -6,7 +6,9 @@ use std::{env, io};
 
 use anyhow::format_err;
 use getopts::{Matches, Options};
-use prettysimf::driver::{Color, EmitMode, FmtConfig, FormatInput, FormatterSession, PartialConfig, Verbosity};
+use prettysimf::driver::{
+    Color, EmitMode, FmtConfig, FormatInput, FormatterSession, Language, PartialConfig, Verbosity,
+};
 
 use crate::config::load_config;
 use crate::error::OperationError;
@@ -254,6 +256,7 @@ pub fn execute(opts: &Options) -> anyhow::Result<i32> {
             let input_path = file.parent().unwrap_or(Path::new("."));
 
             let (config, _) = load_config(
+                Language::Simf,
                 Some(input_path),
                 options.config_path(),
                 Some(options.to_partial_config()?),
@@ -265,6 +268,7 @@ pub fn execute(opts: &Options) -> anyhow::Result<i32> {
         }
         Operation::Stdin { input } => {
             let (mut config, _) = load_config(
+                Language::Simf,
                 Some(Path::new(".")),
                 options.config_path(),
                 Some(options.to_partial_config()?),
@@ -321,7 +325,12 @@ fn format(files: Vec<PathBuf>, minimal_config_path: Option<String>, options: &Ge
                 Some(file.parent().unwrap_or(Path::new(".")))
             };
 
-            let (local_config, config_path) = load_config(input_path, explicit_config_path, Some(cli_config.clone()))?;
+            let (local_config, config_path) = load_config(
+                Language::Simf,
+                input_path,
+                explicit_config_path,
+                Some(cli_config.clone()),
+            )?;
 
             if local_config.verbose() == Verbosity::Verbose
                 && let Some(path) = config_path

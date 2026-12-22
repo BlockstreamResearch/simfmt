@@ -2,9 +2,21 @@
 ///
 /// `FmtConfig` stores resolved values and tracks both values supplied by the
 /// user and values used during formatting. `PartialConfig` stores only the
-/// options supplied by TOML or the command line.
+/// options supplied by TOML or the command line. `ConfigFile` is the content of
+/// a `simfmt.toml` file.
+///
+/// The section of an option says what it is:
+/// * `layout` options shape the formatted text. The `[simf]` and `[simpl]`
+///   tables can override them for one language.
+/// * `runtime` options control a single run. They are top level only, and hidden
+///   from the documentation and from generated TOML.
 macro_rules! create_config {
-    ($($name:ident: $ty:ty = $default:expr, $description:expr;)+) => {
+    (layout { $($layout:tt)+ } runtime { $($runtime:tt)+ }) => {
+        create_config! { @options $($layout)+ $($runtime)+ }
+        create_config! { @file layout { $($layout)+ } runtime { $($runtime)+ } }
+    };
+
+    (@options $($name:ident: $ty:ty = $default:expr, $description:expr;)+) => {
         /// Fully resolved formatter configuration.
         #[derive(Clone, Debug)]
         pub struct FmtConfig {
@@ -157,12 +169,6 @@ macro_rules! create_config {
                 }
             }
 
-            /// Returns whether an option is an internal runtime control.
-            pub fn is_hidden_option(name: &str) -> bool {
-                const HIDE_OPTIONS: [&str; 4] = ["verbose" , "emit_mode", "color", "print_misformatted_file_names",];
-                HIDE_OPTIONS.contains(&name)
-            }
-
             /// Writes documentation for user-facing configuration options.
             pub fn print_docs(out: &mut dyn Write) {
                 writeln!(out, "Configuration Options:").unwrap();
@@ -188,6 +194,71 @@ macro_rules! create_config {
                 Self {
                     $($name: (Cell::new(false), false, $default),)+
                 }
+            }
+        }
+    };
+
+    (
+        @file
+        layout { $($layout:ident: $layout_ty:ty = $layout_default:expr, $layout_description:expr;)+ }
+        runtime { $($runtime:ident: $runtime_ty:ty = $runtime_default:expr, $runtime_description:expr;)+ }
+    ) => {
+        /// Options of a single language: the type of the `[simf]` and `[simpl]` tables.
+        #[derive(Debug, Clone, serde::Deserialize, Default, PartialEq)]
+        pub(crate) struct LangConfig {
+            $($layout: Option<$layout_ty>,)+
+        }
+
+        /// Contents of a `simfmt.toml` file.
+        ///
+        /// Top-level options apply to every language. The `[simf]` and `[simpl]`
+        /// tables override the layout options for one of them.
+        #[derive(Debug, Clone, serde::Deserialize, Default, PartialEq)]
+        pub struct ConfigFile {
+            $($layout: Option<$layout_ty>,)+
+            $($runtime: Option<$runtime_ty>,)+
+            #[serde(default)]
+            simf: LangConfig,
+            #[serde(default)]
+            simpl: LangConfig,
+        }
+
+        impl ConfigFile {
+            /// Returns the options that apply to `SimplicityHL`.
+            #[must_use]
+            pub fn get_simf_conf(&self) -> PartialConfig {
+                self.resolve(&self.simf)
+            }
+
+            /// Returns the options that apply to Simplicity.
+            #[must_use]
+            pub fn get_simpl_conf(&self) -> PartialConfig {
+                self.resolve(&self.simpl)
+            }
+
+            /// Returns whether `key` names a known option, such as `line_width` or
+            /// `simpl.line_width`.
+            #[must_use]
+            pub fn is_valid_key(key: &str) -> bool {
+                match key.split_once('.') {
+                    Some(("simf" | "simpl", option)) => matches!(option, $(stringify!($layout))|+),
+                    Some(_) => false,
+                    None => FmtConfig::is_valid_key(key),
+                }
+            }
+
+            fn resolve(&self, lang: &LangConfig) -> PartialConfig {
+                PartialConfig {
+                    $($layout: lang.$layout.or(self.$layout),)+
+                    $($runtime: self.$runtime,)+
+                }
+            }
+        }
+
+        impl FmtConfig {
+            /// Returns whether an option is an internal runtime control.
+            pub fn is_hidden_option(name: &str) -> bool {
+                matches!(name, $(stringify!($runtime))|+)
             }
         }
     };
