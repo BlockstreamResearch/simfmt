@@ -1,5 +1,6 @@
 mod core;
 mod doc;
 mod fmt;
+mod simf_formatter;
 
-pub(crate) use fmt::format_program;
+pub(crate) use self::simf_formatter::SimfFormatter;

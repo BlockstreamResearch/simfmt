@@ -5,8 +5,9 @@ use std::sync::Arc;
 use crate::config::{FmtConfig, PartialConfig};
 use crate::emitter::Emitter;
 use crate::error::ErrorKind;
-use crate::fmt_processor::{FormatContext, FormatHandler, RawFormatContext, ReportedErrors};
+use crate::fmt_processor::{FormatContext, FormatHandler, LangFormatter, RawFormatContext, ReportedErrors};
 use crate::reporter::{FormatReport, FormatReportFormatterBuilder};
+use crate::simf_fmt::SimfFormatter;
 use crate::source_file;
 use crate::utils::{FileName, FormatInput, Timer, should_emit_verbose};
 
@@ -18,7 +19,7 @@ pub struct FormatterSession<'b, T: Write> {
     emitter: Box<dyn Emitter + 'b>,
 }
 
-pub(crate) fn format_project<T: FormatHandler>(
+pub(crate) fn format_project<L: LangFormatter, T: FormatHandler>(
     input: FormatInput,
     config: &FmtConfig,
     handler: &mut T,
@@ -32,13 +33,13 @@ pub(crate) fn format_project<T: FormatHandler>(
 
     let timer = Timer::start();
 
-    let parsed = raw_ctx.parse();
+    let parsed = L::parse(raw_ctx.input_text());
     let timer = timer.done_parsing();
 
     should_emit_verbose(input_is_stdin, config, || println!("Formatting {main_file}"));
 
     let formatting_config = config.formatting_config();
-    let formatted = parsed.and_then(|parsed| raw_ctx.render(&parsed, &formatting_config));
+    let formatted = parsed.and_then(|parsed| L::render(&parsed, raw_ctx.input_text(), &formatting_config));
 
     context.finish_file(raw_ctx, formatted)?;
 
@@ -58,7 +59,7 @@ pub(crate) fn format_project<T: FormatHandler>(
 impl<'b, T: Write + 'b> FormatterSession<'b, T> {
     pub(crate) fn format_input_inner(&mut self, input: FormatInput) -> Result<FormatReport, ErrorKind> {
         let config = self.config.clone();
-        let format_result = format_project(input, &config, self);
+        let format_result = format_project::<SimfFormatter, _>(input, &config, self);
         self.config.record_used_options(&config.used_options());
 
         format_result.inspect(|report| {

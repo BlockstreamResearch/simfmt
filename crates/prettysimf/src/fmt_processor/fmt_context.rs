@@ -1,9 +1,6 @@
 use std::sync::Arc;
 
-use simplicityhl::error::{Diagnostic, DiagnosticManager};
-use simplicityhl::parse::{ParsedSource, Program};
-
-use crate::config::{FmtConfig, InnerFmtConfig, NewlineStyle};
+use crate::config::{FmtConfig, NewlineStyle};
 use crate::error::ErrorKind;
 use crate::fmt_processor::{FormatHandler, FormattingError};
 use crate::newline_style::apply_newline_style;
@@ -32,30 +29,8 @@ impl RawFormatContext {
         })
     }
 
-    pub(crate) fn parse(&self) -> Result<ParsedSource<'_>, Vec<FormattingError>> {
-        let mut diagnostics_manager = DiagnosticManager::default();
-        let parsed = Program::parse_with_errors_for_fmt(
-            0,
-            self.input_text.as_ref(),
-            &simplicityhl::UnstableFeatures::all(),
-            &mut diagnostics_manager,
-        );
-
-        if diagnostics_manager.has_errors() {
-            let errors = diagnostics_manager.diagnostics();
-            return Err(simplicity_err_to_fmt_err(errors, self.input_text.as_ref()));
-        }
-
-        parsed.ok_or_else(|| vec![FormattingError::from_error_kind(ErrorKind::ParseError, "Empty program")])
-    }
-
-    pub(crate) fn render(
-        &self,
-        parsed: &ParsedSource<'_>,
-        fmt_config: &InnerFmtConfig,
-    ) -> Result<String, Vec<FormattingError>> {
-        crate::simf_fmt::format_program(parsed, self.input_text.as_ref(), fmt_config)
-            .map_err(|error| vec![FormattingError::from_error_kind(error, self.input_text.as_ref())])
+    pub(crate) fn input_text(&self) -> &str {
+        &self.input_text
     }
 }
 
@@ -113,16 +88,11 @@ fn ensure_single_trailing_newline(newline_style: NewlineStyle, formatted_text: &
     apply_newline_style(newline_style, formatted_text, raw_input_text);
 }
 
-fn simplicity_err_to_fmt_err(simplicity_errs: &[Diagnostic], source: &str) -> Vec<FormattingError> {
-    simplicity_errs
-        .iter()
-        .map(|diagnostic| FormattingError::from_simplicity_err(diagnostic, source))
-        .collect()
-}
-
 #[cfg(test)]
 mod tests {
+    use crate::fmt_processor::LangFormatter;
     use crate::reporter::FormatReportFormatterBuilder;
+    use crate::simf_fmt::SimfFormatter;
 
     use super::*;
 
@@ -153,16 +123,11 @@ mod tests {
     #[test]
     fn parser_errors_are_rendered_with_source_context() {
         let source = "// before one\n// before two\nfn main() {\n    match true {\n        false => () true => (),\n    }\n}\n// after one\n// after two\n";
-        let mut diagnostics = DiagnosticManager::default();
-        let _program =
-            Program::parse_with_errors_for_fmt(0, source, &simplicityhl::UnstableFeatures::all(), &mut diagnostics);
-
-        assert!(diagnostics.has_errors(), "missing match-arm comma must not parse");
+        let Err(errors) = SimfFormatter::parse(source) else {
+            panic!("missing match-arm comma must not parse");
+        };
         let mut report = FormatReport::new();
-        report.append(
-            FileName::Stdin,
-            simplicity_err_to_fmt_err(diagnostics.diagnostics(), source),
-        );
+        report.append(FileName::Stdin, errors);
         report.add_parsing_error();
 
         let rendered = FormatReportFormatterBuilder::new(&report).build().to_string();
